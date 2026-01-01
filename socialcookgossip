@@ -1,0 +1,1810 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Hub</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    
+    .snap-y {
+      scroll-snap-type: y mandatory;
+      overflow-y: scroll;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    .snap-start {
+      scroll-snap-align: start;
+    }
+    
+    .filter-none { filter: none; }
+    .filter-vintage { filter: sepia(0.5) contrast(1.2) brightness(0.9); }
+    .filter-noir { filter: grayscale(1) contrast(1.3); }
+    .filter-vivid { filter: saturate(2) contrast(1.1); }
+    .filter-soft { filter: brightness(1.1) contrast(0.9); }
+    .filter-dreamy { filter: blur(0.5px) brightness(1.15) saturate(1.3); }
+    
+    .pinterest-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 12px;
+    }
+    
+    .pinterest-item {
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    
+    .pinterest-item:hover {
+      transform: scale(1.05);
+    }
+    
+    input:focus, textarea:focus {
+      outline: none;
+      ring: 2px;
+    }
+
+    .recipe-card {
+      transition: all 0.2s ease;
+    }
+
+    .recipe-card:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body>
+  <div id="app" class="h-full w-full"></div>
+  <script>
+    // Config and SDK Setup
+    const defaultConfig = {
+      app_title: "Social Hub",
+      gossip_username: "@miss_secret",
+      gossip_title: "Gossip Central",
+      gossip_placeholder: "Share the latest gossip...",
+      primary_color: "#8B5CF6",
+      background_color: "#0F172A",
+      surface_color: "#1E293B",
+      text_color: "#F1F5F9",
+      accent_color: "#F59E0B"
+    };
+
+    let currentRecordCount = 0;
+    let activeSection = "feed";
+    let selectedFilter = "none";
+    let userVideos = [];
+    let gossipPosts = [];
+    let outfitPhotos = [];
+
+    // 100 Real Recipes
+    const recipes = [
+      { id: 1, name: "Pasta Carbonara", cuisine: "Italian", time: "20 min" },
+      { id: 2, name: "Sushi Rolls", cuisine: "Japanese", time: "45 min" },
+      { id: 3, name: "Beef Tacos", cuisine: "Mexican", time: "30 min" },
+      { id: 4, name: "Margherita Pizza", cuisine: "Italian", time: "25 min" },
+      { id: 5, name: "Chicken Tikka Masala", cuisine: "Indian", time: "40 min" },
+      { id: 6, name: "Pad Thai", cuisine: "Thai", time: "30 min" },
+      { id: 7, name: "Beef Burger", cuisine: "American", time: "15 min" },
+      { id: 8, name: "Greek Salad", cuisine: "Greek", time: "10 min" },
+      { id: 9, name: "Ramen Bowl", cuisine: "Japanese", time: "35 min" },
+      { id: 10, name: "Chicken Fajitas", cuisine: "Mexican", time: "25 min" },
+      { id: 11, name: "Lasagna", cuisine: "Italian", time: "60 min" },
+      { id: 12, name: "Pho", cuisine: "Vietnamese", time: "50 min" },
+      { id: 13, name: "Caesar Salad", cuisine: "American", time: "15 min" },
+      { id: 14, name: "Butter Chicken", cuisine: "Indian", time: "45 min" },
+      { id: 15, name: "Spaghetti Bolognese", cuisine: "Italian", time: "40 min" },
+      { id: 16, name: "Tom Yum Soup", cuisine: "Thai", time: "30 min" },
+      { id: 17, name: "Fish and Chips", cuisine: "British", time: "35 min" },
+      { id: 18, name: "Bibimbap", cuisine: "Korean", time: "30 min" },
+      { id: 19, name: "Chicken Parmesan", cuisine: "Italian", time: "40 min" },
+      { id: 20, name: "Beef Pho", cuisine: "Vietnamese", time: "55 min" },
+      { id: 21, name: "Quesadillas", cuisine: "Mexican", time: "20 min" },
+      { id: 22, name: "Risotto", cuisine: "Italian", time: "35 min" },
+      { id: 23, name: "Miso Soup", cuisine: "Japanese", time: "15 min" },
+      { id: 24, name: "BBQ Ribs", cuisine: "American", time: "90 min" },
+      { id: 25, name: "Gyros", cuisine: "Greek", time: "30 min" },
+      { id: 26, name: "Fried Rice", cuisine: "Chinese", time: "20 min" },
+      { id: 27, name: "Falafel", cuisine: "Middle Eastern", time: "25 min" },
+      { id: 28, name: "Chicken Curry", cuisine: "Indian", time: "45 min" },
+      { id: 29, name: "Tempura", cuisine: "Japanese", time: "30 min" },
+      { id: 30, name: "Enchiladas", cuisine: "Mexican", time: "40 min" },
+      { id: 31, name: "Gnocchi", cuisine: "Italian", time: "30 min" },
+      { id: 32, name: "Peking Duck", cuisine: "Chinese", time: "120 min" },
+      { id: 33, name: "Shakshuka", cuisine: "Middle Eastern", time: "25 min" },
+      { id: 34, name: "Clam Chowder", cuisine: "American", time: "40 min" },
+      { id: 35, name: "Moussaka", cuisine: "Greek", time: "70 min" },
+      { id: 36, name: "Spring Rolls", cuisine: "Vietnamese", time: "30 min" },
+      { id: 37, name: "Bruschetta", cuisine: "Italian", time: "15 min" },
+      { id: 38, name: "Bulgogi", cuisine: "Korean", time: "35 min" },
+      { id: 39, name: "Chicken Satay", cuisine: "Thai", time: "25 min" },
+      { id: 40, name: "Chili Con Carne", cuisine: "Mexican", time: "60 min" },
+      { id: 41, name: "Paella", cuisine: "Spanish", time: "50 min" },
+      { id: 42, name: "Dim Sum", cuisine: "Chinese", time: "45 min" },
+      { id: 43, name: "Naan Bread", cuisine: "Indian", time: "20 min" },
+      { id: 44, name: "Tonkatsu", cuisine: "Japanese", time: "30 min" },
+      { id: 45, name: "Nachos", cuisine: "Mexican", time: "15 min" },
+      { id: 46, name: "Ravioli", cuisine: "Italian", time: "35 min" },
+      { id: 47, name: "Banh Mi", cuisine: "Vietnamese", time: "20 min" },
+      { id: 48, name: "Spanakopita", cuisine: "Greek", time: "50 min" },
+      { id: 49, name: "Hot Dogs", cuisine: "American", time: "10 min" },
+      { id: 50, name: "Green Curry", cuisine: "Thai", time: "35 min" },
+      { id: 51, name: "Lamb Kebab", cuisine: "Middle Eastern", time: "30 min" },
+      { id: 52, name: "Osso Buco", cuisine: "Italian", time: "120 min" },
+      { id: 53, name: "Teriyaki Chicken", cuisine: "Japanese", time: "25 min" },
+      { id: 54, name: "Burrito Bowl", cuisine: "Mexican", time: "30 min" },
+      { id: 55, name: "Wonton Soup", cuisine: "Chinese", time: "40 min" },
+      { id: 56, name: "Samosas", cuisine: "Indian", time: "45 min" },
+      { id: 57, name: "Gazpacho", cuisine: "Spanish", time: "20 min" },
+      { id: 58, name: "Kimchi Stew", cuisine: "Korean", time: "40 min" },
+      { id: 59, name: "Lobster Roll", cuisine: "American", time: "20 min" },
+      { id: 60, name: "Dolma", cuisine: "Greek", time: "60 min" },
+      { id: 61, name: "Pesto Pasta", cuisine: "Italian", time: "20 min" },
+      { id: 62, name: "Chicken Adobo", cuisine: "Filipino", time: "45 min" },
+      { id: 63, name: "Massaman Curry", cuisine: "Thai", time: "50 min" },
+      { id: 64, name: "Hummus", cuisine: "Middle Eastern", time: "10 min" },
+      { id: 65, name: "Udon Noodles", cuisine: "Japanese", time: "25 min" },
+      { id: 66, name: "Tamales", cuisine: "Mexican", time: "90 min" },
+      { id: 67, name: "Mapo Tofu", cuisine: "Chinese", time: "30 min" },
+      { id: 68, name: "Vindaloo", cuisine: "Indian", time: "55 min" },
+      { id: 69, name: "Tortilla Española", cuisine: "Spanish", time: "30 min" },
+      { id: 70, name: "Japchae", cuisine: "Korean", time: "35 min" },
+      { id: 71, name: "Mac and Cheese", cuisine: "American", time: "25 min" },
+      { id: 72, name: "Tiramisu", cuisine: "Italian", time: "30 min" },
+      { id: 73, name: "Poke Bowl", cuisine: "Hawaiian", time: "20 min" },
+      { id: 74, name: "Chicken Souvlaki", cuisine: "Greek", time: "25 min" },
+      { id: 75, name: "Laksa", cuisine: "Malaysian", time: "40 min" },
+      { id: 76, name: "Shawarma", cuisine: "Middle Eastern", time: "35 min" },
+      { id: 77, name: "Okonomiyaki", cuisine: "Japanese", time: "30 min" },
+      { id: 78, name: "Pozole", cuisine: "Mexican", time: "90 min" },
+      { id: 79, name: "Sweet and Sour Pork", cuisine: "Chinese", time: "30 min" },
+      { id: 80, name: "Palak Paneer", cuisine: "Indian", time: "40 min" },
+      { id: 81, name: "Churros", cuisine: "Spanish", time: "25 min" },
+      { id: 82, name: "Tteokbokki", cuisine: "Korean", time: "20 min" },
+      { id: 83, name: "Pancakes", cuisine: "American", time: "15 min" },
+      { id: 84, name: "Caprese Salad", cuisine: "Italian", time: "10 min" },
+      { id: 85, name: "Ceviche", cuisine: "Peruvian", time: "20 min" },
+      { id: 86, name: "Tzatziki", cuisine: "Greek", time: "10 min" },
+      { id: 87, name: "Som Tam", cuisine: "Thai", time: "15 min" },
+      { id: 88, name: "Baba Ganoush", cuisine: "Middle Eastern", time: "30 min" },
+      { id: 89, name: "Oyakodon", cuisine: "Japanese", time: "20 min" },
+      { id: 90, name: "Carnitas", cuisine: "Mexican", time: "180 min" },
+      { id: 91, name: "Kung Pao Chicken", cuisine: "Chinese", time: "25 min" },
+      { id: 92, name: "Biryani", cuisine: "Indian", time: "60 min" },
+      { id: 93, name: "Crema Catalana", cuisine: "Spanish", time: "40 min" },
+      { id: 94, name: "Sundubu Jjigae", cuisine: "Korean", time: "30 min" },
+      { id: 95, name: "Jambalaya", cuisine: "American", time: "45 min" },
+      { id: 96, name: "Arancini", cuisine: "Italian", time: "50 min" },
+      { id: 97, name: "Bun Cha", cuisine: "Vietnamese", time: "40 min" },
+      { id: 98, name: "Pastitsio", cuisine: "Greek", time: "75 min" },
+      { id: 99, name: "Larb", cuisine: "Thai", time: "25 min" },
+      { id: 100, name: "Kofta", cuisine: "Middle Eastern", time: "35 min" }
+    ];
+
+    const outfitStyles = [
+      { id: 1, name: "Summer Dress", category: "Casual" },
+      { id: 2, name: "Business Suit", category: "Formal" },
+      { id: 3, name: "Sneaker Look", category: "Sporty" },
+      { id: 4, name: "Evening Gown", category: "Formal" },
+      { id: 5, name: "Winter Coat", category: "Outerwear" },
+      { id: 6, name: "Beach Outfit", category: "Casual" }
+    ];
+
+    // Data Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        currentRecordCount = data.length;
+        
+        const videos = data.filter(d => d.type === "video");
+        userVideos = videos.map(v => {
+          let videoData;
+          try {
+            videoData = JSON.parse(v.content);
+          } catch {
+            videoData = { url: "", caption: v.content };
+          }
+          return {
+            __backendId: v.__backendId,
+            url: videoData.url || "",
+            caption: videoData.caption || v.content,
+            likes: v.likes || 0,
+            timestamp: v.timestamp
+          };
+        });
+        
+        const gossip = data.filter(d => d.type === "gossip");
+        gossipPosts = gossip.map(g => ({
+          __backendId: g.__backendId,
+          text: g.content,
+          time: new Date(g.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          timestamp: g.timestamp
+        }));
+        
+        const photos = data.filter(d => d.type === "outfit");
+        outfitPhotos = photos.map(p => ({
+          __backendId: p.__backendId,
+          url: p.content,
+          timestamp: p.timestamp
+        }));
+        
+        render();
+      }
+    };
+
+    async function onConfigChange(config) {
+      const appTitle = document.getElementById('app-title');
+      if (appTitle) {
+        appTitle.textContent = config.app_title || defaultConfig.app_title;
+        appTitle.style.color = config.text_color || defaultConfig.text_color;
+      }
+
+      const gossipTitle = document.getElementById('gossip-title');
+      if (gossipTitle) {
+        gossipTitle.textContent = config.gossip_title || defaultConfig.gossip_title;
+      }
+
+      const gossipUsername = document.getElementById('gossip-username');
+      if (gossipUsername) {
+        gossipUsername.textContent = config.gossip_username || defaultConfig.gossip_username;
+      }
+
+      const gossipInput = document.getElementById('gossip-input');
+      if (gossipInput) {
+        gossipInput.placeholder = config.gossip_placeholder || defaultConfig.gossip_placeholder;
+      }
+
+      document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+      
+      const navButtons = document.querySelectorAll('.nav-button');
+      navButtons.forEach(btn => {
+        if (btn.classList.contains('active')) {
+          btn.style.color = config.primary_color || defaultConfig.primary_color;
+        } else {
+          btn.style.color = config.text_color || defaultConfig.text_color;
+        }
+      });
+    }
+
+    // Initialize SDKs
+    async function initApp() {
+      const dataSdkResult = await window.dataSdk.init(dataHandler);
+      if (!dataSdkResult.isOk) {
+        console.error("Failed to initialize Data SDK");
+      }
+
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              { get: () => config.primary_color || defaultConfig.primary_color, set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+              { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+              { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+              { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+              { get: () => config.accent_color || defaultConfig.accent_color, set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["app_title", config.app_title || defaultConfig.app_title],
+            ["gossip_username", config.gossip_username || defaultConfig.gossip_username],
+            ["gossip_title", config.gossip_title || defaultConfig.gossip_title],
+            ["gossip_placeholder", config.gossip_placeholder || defaultConfig.gossip_placeholder]
+          ])
+        });
+      }
+
+      render();
+    }
+
+    // Render Functions
+    function render() {
+      const app = document.getElementById('app');
+      const config = window.elementSdk?.config || defaultConfig;
+      
+      app.innerHTML = `
+        <div class="h-full w-full flex flex-col" style="background-color: ${config.background_color};">
+          <div class="flex items-center justify-between px-4 py-3" style="background-color: ${config.surface_color};">
+            <h1 id="app-title" class="text-xl font-bold" style="color: ${config.text_color};">${config.app_title}</h1>
+          </div>
+
+          <div class="flex-1 overflow-hidden">
+            ${renderSection(config)}
+          </div>
+
+          <div class="flex items-center justify-around py-3" style="background-color: ${config.surface_color}; border-top: 1px solid rgba(255,255,255,0.1);">
+            <button onclick="switchSection('feed')" class="nav-button flex flex-col items-center gap-1 ${activeSection === 'feed' ? 'active' : ''}" style="color: ${activeSection === 'feed' ? config.primary_color : config.text_color};">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+                <polyline points="17 2 12 7 7 2"></polyline>
+              </svg>
+              <span class="text-xs font-medium">Feed</span>
+            </button>
+            
+            <button onclick="switchSection('cooking')" class="nav-button flex flex-col items-center gap-1 ${activeSection === 'cooking' ? 'active' : ''}" style="color: ${activeSection === 'cooking' ? config.accent_color : config.text_color};">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2v20M2 12h20"></path>
+                <circle cx="12" cy="12" r="10"></circle>
+              </svg>
+              <span class="text-xs font-medium">Cook</span>
+            </button>
+            
+            <button onclick="switchSection('clueless')" class="nav-button flex flex-col items-center gap-1 ${activeSection === 'clueless' ? 'active' : ''}" style="color: ${activeSection === 'clueless' ? config.primary_color : config.text_color};">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span class="text-xs font-medium">Outfit</span>
+            </button>
+            
+            <button onclick="switchSection('gossip')" class="nav-button flex flex-col items-center gap-1 ${activeSection === 'gossip' ? 'active' : ''}" style="color: ${activeSection === 'gossip' ? config.primary_color : config.text_color};">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span class="text-xs font-medium">Gossip</span>
+            </button>
+
+            <button onclick="switchSection('profile')" class="nav-button flex flex-col items-center gap-1 ${activeSection === 'profile' ? 'active' : ''}" style="color: ${activeSection === 'profile' ? config.primary_color : config.text_color};">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span class="text-xs font-medium">Profile</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSection(config) {
+      switch(activeSection) {
+        case 'feed': return renderFeed(config);
+        case 'cooking': return renderCooking(config);
+        case 'pinterest': return renderPinterest(config);
+        case 'clueless': return renderClueless(config);
+        case 'gossip': return renderGossip(config);
+        case 'profile': return renderProfile(config);
+        default: return '';
+      }
+    }
+
+    function renderFeed(config) {
+      const allVideos = [...userVideos];
+      
+      return `
+        <div class="h-full flex flex-col relative" style="background: linear-gradient(180deg, #667EEA 0%, #764BA2 50%, #F093FB 100%);">
+          <button onclick="showAddVideoModal()" class="absolute top-4 right-4 z-10 w-12 h-12 rounded-full flex items-center justify-center shadow-lg border-3 border-white" style="background-color: ${config.primary_color};">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          
+          <div class="flex-1 overflow-y-auto snap-y">
+            ${allVideos.length === 0 ? `
+              <div class="h-full flex items-center justify-center text-center px-8">
+                <div class="bg-white bg-opacity-20 backdrop-filter backdrop-blur-lg rounded-3xl p-8 border-3 border-white shadow-2xl">
+                  <p class="text-2xl font-black text-white mb-3" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">No videos yet ✨</p>
+                  <p class="text-lg font-semibold text-white" style="text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">Tap the + button to add your first video</p>
+                </div>
+              </div>
+            ` : allVideos.map(video => `
+              <div class="snap-start h-full relative flex items-center justify-center" style="background: linear-gradient(180deg, #667EEA 0%, #764BA2 50%, #F093FB 100%);">
+                ${video.url ? `
+                  <video src="${video.url}" class="w-full h-full object-cover" controls playsinline onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"></video>
+                  <div style="display: none; background: linear-gradient(180deg, #667EEA 0%, #764BA2 50%, #F093FB 100%);" class="w-full h-full items-center justify-center">
+                    <p class="text-white text-xl font-bold">Video unavailable</p>
+                  </div>
+                ` : `
+                  <div class="w-full h-full flex items-center justify-center" style="background: linear-gradient(135deg, ${config.primary_color}30, ${config.accent_color}30);">
+                    <p class="text-white text-xl font-bold">No video URL</p>
+                  </div>
+                `}
+                
+                <div class="absolute right-4 bottom-24 flex flex-col gap-6">
+                  <button onclick="likeVideo('${video.__backendId}', ${video.likes})" class="flex flex-col items-center gap-1">
+                    <div class="w-14 h-14 rounded-full flex items-center justify-center shadow-xl border-3 border-white" style="background: linear-gradient(135deg, #FF6B9D, #FF1744);">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                      </svg>
+                    </div>
+                    <span class="text-white text-sm font-black" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">${video.likes}</span>
+                  </button>
+                  
+                  <button onclick="showComments('${video.__backendId}')" class="flex flex-col items-center gap-1">
+                    <div class="w-14 h-14 rounded-full flex items-center justify-center shadow-xl border-3 border-white" style="background: linear-gradient(135deg, #4ECDC4, #44A08D);">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                      </svg>
+                    </div>
+                    <span class="text-white text-sm font-black" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">0</span>
+                  </button>
+                  
+                  <button onclick="shareVideo('${video.__backendId}')" class="flex flex-col items-center gap-1">
+                    <div class="w-14 h-14 rounded-full flex items-center justify-center shadow-xl border-3 border-white" style="background: linear-gradient(135deg, #F7B731, #F79E1B);">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                        <polyline points="16 6 12 2 8 6"></polyline>
+                        <line x1="12" y1="2" x2="12" y2="15"></line>
+                      </svg>
+                    </div>
+                  </button>
+
+                  <button onclick="deleteVideo('${video.__backendId}')" class="flex flex-col items-center gap-1">
+                    <div class="w-14 h-14 rounded-full flex items-center justify-center shadow-xl border-3 border-white" style="background: linear-gradient(135deg, #EF4444, #DC2626);">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      </svg>
+                    </div>
+                  </button>
+                </div>
+
+                <div class="absolute left-4 bottom-24 right-24">
+                  <div class="bg-gradient-to-r from-black/50 to-transparent p-4 rounded-2xl backdrop-blur-sm">
+                    <div class="flex items-center gap-3 mb-3">
+                      <div class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 border-3 border-white shadow-lg" style="background: linear-gradient(135deg, ${config.primary_color}, ${config.accent_color});">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                          <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                      </div>
+                      <p class="font-black text-white text-lg" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">${config.gossip_username || '@user'}</p>
+                    </div>
+                    <p class="text-white font-semibold leading-relaxed" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">${video.caption}</p>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCooking(config) {
+      return `
+        <div class="h-full overflow-y-auto" style="background: linear-gradient(135deg, #FF6B6B, #FFD93D, #6BCB77, #4D96FF);">
+          <div class="p-4">
+            <div class="text-center mb-6">
+              <h2 class="text-4xl font-black text-white mb-2" style="text-shadow: 3px 3px 8px rgba(0,0,0,0.4); font-family: Georgia, serif; letter-spacing: 2px;">🍳 Southern Kitchen 🍳</h2>
+              <p class="text-white text-lg font-semibold" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3); font-family: Georgia, serif;">Good food, good mood, y'all!</p>
+            </div>
+            
+            <div class="mb-6 p-6 rounded-3xl shadow-2xl border-4 border-white" style="background: linear-gradient(135deg, #FFB347, #FFCC33);">
+              <div class="text-center mb-4">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" class="mx-auto mb-2" style="filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 6v6l4 2"></path>
+                </svg>
+                <h3 class="text-2xl font-black mb-3 text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3); font-family: Georgia, serif;">Find Restaurants Nearby</h3>
+              </div>
+              <button onclick="findRestaurants()" class="w-full py-4 px-6 rounded-2xl font-black text-xl shadow-xl border-4 border-white transform hover:scale-105 transition-all" style="background: linear-gradient(135deg, #E74C3C, #C0392B); color: white; font-family: Georgia, serif;">
+                🗺️ Open Google Maps
+              </button>
+            </div>
+
+            <div class="bg-white bg-opacity-90 rounded-3xl p-6 shadow-2xl border-4 border-yellow-400">
+              <h3 class="text-3xl font-black mb-4 text-center" style="color: #E74C3C; font-family: Georgia, serif; text-shadow: 2px 2px 0px #FFD93D;">🌟 Recipe Collection 🌟</h3>
+              <div class="space-y-3">
+                ${recipes.map((recipe, index) => {
+                  const colors = [
+                    'linear-gradient(135deg, #FF6B6B, #FF8E53)',
+                    'linear-gradient(135deg, #4ECDC4, #44A08D)',
+                    'linear-gradient(135deg, #F7B731, #F79E1B)',
+                    'linear-gradient(135deg, #5F27CD, #8E44AD)',
+                    'linear-gradient(135deg, #FF6348, #E74C3C)'
+                  ];
+                  const bgColor = colors[index % colors.length];
+                  return `
+                  <div onclick="viewRecipe(${recipe.id})" class="recipe-card p-5 rounded-2xl cursor-pointer shadow-lg border-3 border-white transform hover:scale-105 transition-all" style="background: ${bgColor};">
+                    <div class="flex justify-between items-start">
+                      <div>
+                        <h4 class="font-black text-xl mb-1 text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3); font-family: Georgia, serif;">${recipe.name}</h4>
+                        <p class="text-sm font-bold text-white" style="text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">🌎 ${recipe.cuisine}</p>
+                      </div>
+                      <span class="text-sm font-black px-4 py-2 rounded-full shadow-lg" style="background-color: rgba(255,255,255,0.9); color: #E74C3C;">⏰ ${recipe.time}</span>
+                    </div>
+                  </div>
+                `;}).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPinterest(config) {
+      return renderClueless(config);
+    }
+
+    function renderClueless(config) {
+      return `
+        <div class="h-full overflow-y-auto" style="background: linear-gradient(180deg, #B3E5FC 0%, #E1F5FE 50%, #FFF9C4 100%);">
+          <div class="p-6">
+            <div class="text-center mb-6">
+              <div class="inline-block px-8 py-3 rounded-full shadow-lg mb-2" style="background: white; border: 3px solid #87CEEB;">
+                <p class="text-2xl font-bold" style="color: #87CEEB; font-family: 'Comic Sans MS', cursive, sans-serif; letter-spacing: 1px;">☁️ Cloudie Clam ☁️</p>
+                <p class="text-lg font-bold" style="color: #FFD700; font-family: 'Comic Sans MS', cursive, sans-serif;">Cute fit - the CCC</p>
+              </div>
+            </div>
+            
+            <div class="mb-6 flex gap-2 overflow-x-auto pb-2">
+              ${['none', 'vintage', 'noir', 'vivid', 'soft', 'dreamy'].map(filter => `
+                <button onclick="selectFilter('${filter}')" class="px-5 py-2 rounded-full whitespace-nowrap font-bold shadow-lg border-3" style="background-color: ${selectedFilter === filter ? '#FFD700' : 'white'}; color: ${selectedFilter === filter ? 'white' : '#87CEEB'}; border: 3px solid ${selectedFilter === filter ? '#FFA500' : '#87CEEB'}; font-family: 'Comic Sans MS', cursive, sans-serif;">
+                  ${filter.charAt(0).toUpperCase() + filter.slice(1)}
+                </button>
+              `).join('')}
+            </div>
+
+            <button onclick="uploadPhoto()" class="w-full mb-6 py-4 px-6 rounded-full font-bold text-xl flex items-center justify-center gap-3 shadow-xl border-4 border-white" style="background: linear-gradient(135deg, #87CEEB, #B3E5FC); color: white; font-family: 'Comic Sans MS', cursive, sans-serif;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              Snap Outfit Photo ☁️
+            </button>
+
+            <div class="grid grid-cols-2 gap-4">
+              ${outfitPhotos.map(photo => `
+                <div class="relative">
+                  <div class="aspect-square rounded-3xl overflow-hidden filter-${selectedFilter} shadow-xl border-4" style="background-color: white; border-color: #87CEEB;">
+                    <img src="${photo.url}" alt="Outfit" class="h-full w-full object-cover" onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\\'h-full w-full flex items-center justify-center\\'><svg width=\\'64\\' height=\\'64\\' viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'#87CEEB\\' stroke-width=\\'2\\'><rect x=\\'3\\' y=\\'3\\' width=\\'18\\' height=\\'18\\' rx=\\'2\\' ry=\\'2\\'></rect><circle cx=\\'8.5\\' cy=\\'8.5\\' r=\\'1.5\\'></circle><polyline points=\\'21 15 16 10 5 21\\'></polyline></svg></div>';" />
+                  </div>
+                  <button onclick="deleteOutfitPhoto('${photo.__backendId}')" class="absolute -top-2 -right-2 w-10 h-10 rounded-full flex items-center justify-center shadow-lg border-3 border-white" style="background-color: #FF6B9D;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+              `).join('')}
+              ${outfitPhotos.length === 0 ? `
+                <div class="col-span-2 p-12 text-center rounded-3xl shadow-xl" style="background-color: white; border: 4px dashed #87CEEB;">
+                  <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#87CEEB" stroke-width="2" class="mx-auto mb-4">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <p class="text-2xl font-bold mb-2" style="color: #87CEEB; font-family: 'Comic Sans MS', cursive, sans-serif;">☁️ No cloudie fits yet! ☁️</p>
+                  <p class="text-lg font-bold" style="color: #FFD700; font-family: 'Comic Sans MS', cursive, sans-serif;">Start your cute collection!</p>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGossip(config) {
+      return `
+        <div class="h-full overflow-hidden flex flex-col" style="background: linear-gradient(135deg, #FF69B4, #FF1493, #FF69B4); position: relative;">
+          <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: repeating-linear-gradient(45deg, transparent, transparent 35px, rgba(255,255,255,.03) 35px, rgba(255,255,255,.03) 70px); pointer-events: none;"></div>
+          
+          <div class="p-6 relative z-10">
+            <div class="text-center mb-4">
+              <h2 id="gossip-title" class="text-4xl font-black text-white mb-2" style="text-shadow: 3px 3px 6px rgba(0,0,0,0.3), 0 0 20px rgba(255,255,255,0.5); letter-spacing: 1px;">${config.gossip_title}</h2>
+              <p id="gossip-username" class="text-white text-lg font-semibold" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.2);">${config.gossip_username}</p>
+              <p class="text-white text-sm mt-1 font-medium" style="text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">✨ On Wednesdays we wear pink ✨</p>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto px-4 pb-4 space-y-3 relative z-10">
+            ${gossipPosts.map((post, index) => {
+              const colors = ['rgba(255,255,255,0.95)', 'rgba(255,182,193,0.95)', 'rgba(255,240,245,0.95)'];
+              const bgColor = colors[index % colors.length];
+              return `
+              <div class="p-4 rounded-3xl shadow-xl border-2 border-white relative" style="background-color: ${bgColor};">
+                <div class="absolute -top-2 -left-2 w-6 h-6 rounded-full" style="background: linear-gradient(135deg, #FFD700, #FFA500);"></div>
+                <div class="absolute -top-2 -right-2 w-6 h-6 rounded-full" style="background: linear-gradient(135deg, #FF69B4, #FF1493);"></div>
+                <div class="flex justify-between items-start mb-3">
+                  <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-2">
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background: linear-gradient(135deg, #FF69B4, #FF1493);">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                          <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                      </div>
+                      <span class="font-bold text-sm" style="color: #FF1493;">${config.gossip_username || '@user'}</span>
+                    </div>
+                    <p class="font-medium leading-relaxed" style="color: #333;">${post.text}</p>
+                  </div>
+                  <button onclick="deleteGossip('${post.__backendId}')" class="ml-2 w-7 h-7 rounded-full flex items-center justify-center" style="background-color: #FF1493; box-shadow: 0 2px 8px rgba(255,20,147,0.3);">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold" style="color: #FF69B4;">${post.time}</span>
+                  <span class="text-xs font-bold" style="color: #FFD700;">💅 So fetch!</span>
+                </div>
+              </div>
+            `;}).join('')}
+            ${gossipPosts.length === 0 ? `
+              <div class="text-center py-16 px-4">
+                <div class="bg-white bg-opacity-90 rounded-3xl p-8 shadow-xl border-4 border-white">
+                  <p class="text-2xl font-black mb-2" style="color: #FF1493;">No tea to spill yet! ☕</p>
+                  <p class="text-lg font-semibold" style="color: #FF69B4;">Be the first to share the gossip</p>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="p-4 relative z-10" style="background: rgba(255,255,255,0.25); backdrop-filter: blur(10px); border-top: 2px solid rgba(255,255,255,0.5);">
+            <form onsubmit="postGossip(event)" class="flex gap-2">
+              <input 
+                id="gossip-input"
+                type="text" 
+                placeholder="${config.gossip_placeholder}"
+                class="flex-1 px-5 py-3 rounded-full font-medium placeholder-pink-400 border-3 shadow-lg"
+                style="background-color: white; color: #FF1493; border: 3px solid #FF69B4;"
+                required
+              />
+              <button type="submit" class="px-7 py-3 rounded-full font-black text-lg shadow-xl" style="background: linear-gradient(135deg, #FF69B4, #FF1493); color: white; border: 3px solid white;">
+                Spill ☕
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfile(config) {
+      const userVideoCount = userVideos.length;
+      const userGossipCount = gossipPosts.length;
+      const userPhotoCount = outfitPhotos.length;
+      
+      return `
+        <div class="h-full overflow-y-auto" style="background: linear-gradient(180deg, #000000 0%, #1A1A2E 100%);">
+          <!-- Header Section -->
+          <div class="relative pt-6 pb-8 px-6" style="background: linear-gradient(135deg, #667EEA, #764BA2);">
+            <div class="absolute top-4 right-4">
+              <button onclick="showSettings()" class="w-10 h-10 rounded-full flex items-center justify-center bg-white bg-opacity-20 backdrop-blur-sm">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M12 1v6m0 6v6m8.66-15.66L15.5 8.5m-7 7l-5.16 5.16M23 12h-6m-6 0H1m20.66 8.66L15.5 15.5m-7-7L3.34 3.34"></path>
+                </svg>
+              </button>
+            </div>
+            
+            <!-- Profile Picture -->
+            <div class="flex flex-col items-center mb-4">
+              <div class="relative mb-3">
+                <div class="w-28 h-28 rounded-full flex items-center justify-center border-4 border-white shadow-2xl" style="background: linear-gradient(135deg, #FF6B9D, #C44569);">
+                  <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                </div>
+                <button onclick="openAvatarDesigner()" class="absolute bottom-0 right-0 w-10 h-10 rounded-full flex items-center justify-center shadow-lg border-3 border-white" style="background: linear-gradient(135deg, #FFD700, #FFA500);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </button>
+              </div>
+              
+              <h2 class="text-2xl font-black text-white mb-1" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">${config.gossip_username || '@user'}</h2>
+              <p class="text-white text-sm font-medium opacity-90">✨ Living my best life ✨</p>
+            </div>
+            
+            <!-- Stats Row -->
+            <div class="flex justify-center gap-8 mt-6">
+              <div class="text-center">
+                <p class="text-2xl font-black text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">${userVideoCount}</p>
+                <p class="text-xs font-semibold text-white opacity-90">Videos</p>
+              </div>
+              <div class="text-center">
+                <p class="text-2xl font-black text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">1.2K</p>
+                <p class="text-xs font-semibold text-white opacity-90">Followers</p>
+              </div>
+              <div class="text-center">
+                <p class="text-2xl font-black text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">842</p>
+                <p class="text-xs font-semibold text-white opacity-90">Following</p>
+              </div>
+              <div class="text-center">
+                <p class="text-2xl font-black text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">15.8K</p>
+                <p class="text-xs font-semibold text-white opacity-90">Likes</p>
+              </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex gap-3 mt-6">
+              <button onclick="editProfile()" class="flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-white bg-opacity-20 backdrop-blur-sm border-2 border-white" style="color: white;">
+                Edit Profile
+              </button>
+              <button onclick="shareProfile()" class="w-12 h-12 rounded-xl flex items-center justify-center bg-white bg-opacity-20 backdrop-blur-sm border-2 border-white">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                  <polyline points="16 6 12 2 8 6"></polyline>
+                  <line x1="12" y1="2" x2="12" y2="15"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Moon Night Lovie Button -->
+          <div class="px-6 py-4">
+            <button onclick="openAvatarDesigner()" class="w-full py-4 px-6 rounded-2xl font-black text-lg shadow-xl border-4 border-white transform hover:scale-105 transition-all flex items-center justify-center gap-3" style="background: linear-gradient(135deg, #1A1A2E, #16213E, #0F3460);">
+              <span class="text-3xl">🌙</span>
+              <span class="text-white" style="text-shadow: 0 0 10px rgba(255,215,0,0.5);">Create Moon Night Lovie</span>
+              <span class="text-2xl">✨</span>
+            </button>
+          </div>
+          
+          <!-- Content Tabs -->
+          <div class="flex border-b" style="border-color: rgba(255,255,255,0.1);">
+            <button onclick="switchProfileTab('videos')" class="flex-1 py-4 font-semibold text-sm ${profileTab === 'videos' ? 'border-b-2' : ''}" style="color: ${profileTab === 'videos' ? config.primary_color : 'rgba(255,255,255,0.5)'}; border-color: ${config.primary_color};">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="mx-auto mb-1">
+                <rect x="2" y="2" width="20" height="20" rx="2"></rect>
+              </svg>
+              Videos
+            </button>
+            <button onclick="switchProfileTab('photos')" class="flex-1 py-4 font-semibold text-sm ${profileTab === 'photos' ? 'border-b-2' : ''}" style="color: ${profileTab === 'photos' ? config.primary_color : 'rgba(255,255,255,0.5)'}; border-color: ${config.primary_color};">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mx-auto mb-1">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              Photos
+            </button>
+            <button onclick="switchProfileTab('liked')" class="flex-1 py-4 font-semibold text-sm ${profileTab === 'liked' ? 'border-b-2' : ''}" style="color: ${profileTab === 'liked' ? config.primary_color : 'rgba(255,255,255,0.5)'}; border-color: ${config.primary_color};">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" class="mx-auto mb-1">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+              Liked
+            </button>
+          </div>
+          
+          <!-- Content Grid -->
+          <div class="p-2">
+            ${renderProfileContent(config)}
+          </div>
+        </div>
+      `;
+    }
+
+    let profileTab = 'videos';
+
+    function switchProfileTab(tab) {
+      profileTab = tab;
+      render();
+    }
+
+    function renderProfileContent(config) {
+      if (profileTab === 'videos') {
+        if (userVideos.length === 0) {
+          return `
+            <div class="text-center py-16 px-4">
+              <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" class="mx-auto mb-4">
+                <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+                <polyline points="17 2 12 7 7 2"></polyline>
+              </svg>
+              <p class="text-xl font-bold mb-2" style="color: rgba(255,255,255,0.6);">No videos yet</p>
+              <p class="text-sm" style="color: rgba(255,255,255,0.4);">Share your first video!</p>
+            </div>
+          `;
+        }
+        
+        return `
+          <div class="grid grid-cols-3 gap-1">
+            ${userVideos.map(video => `
+              <div onclick="playProfileVideo('${video.__backendId}')" class="aspect-square rounded-lg overflow-hidden cursor-pointer relative" style="background-color: rgba(255,255,255,0.05);">
+                ${video.url ? `
+                  <video src="${video.url}" class="w-full h-full object-cover"></video>
+                  <div class="absolute bottom-2 left-2 flex items-center gap-1">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2">
+                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span class="text-white text-xs font-bold" style="text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">${video.likes || 0}</span>
+                  </div>
+                ` : `
+                  <div class="w-full h-full flex items-center justify-center">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2">
+                      <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+                      <polyline points="17 2 12 7 7 2"></polyline>
+                    </svg>
+                  </div>
+                `}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (profileTab === 'photos') {
+        if (outfitPhotos.length === 0) {
+          return `
+            <div class="text-center py-16 px-4">
+              <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" class="mx-auto mb-4">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <p class="text-xl font-bold mb-2" style="color: rgba(255,255,255,0.6);">No photos yet</p>
+              <p class="text-sm" style="color: rgba(255,255,255,0.4);">Upload your first photo!</p>
+            </div>
+          `;
+        }
+        
+        return `
+          <div class="grid grid-cols-3 gap-1">
+            ${outfitPhotos.map(photo => `
+              <div onclick="viewPhoto('${photo.__backendId}')" class="aspect-square rounded-lg overflow-hidden cursor-pointer" style="background-color: rgba(255,255,255,0.05);">
+                <img src="${photo.url}" alt="Photo" class="w-full h-full object-cover" onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\\'w-full h-full flex items-center justify-center\\'><svg width=\\'32\\' height=\\'32\\' viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'rgba(255,255,255,0.3)\\' stroke-width=\\'2\\'><rect x=\\'3\\' y=\\'3\\' width=\\'18\\' height=\\'18\\' rx=\\'2\\' ry=\\'2\\'></rect><circle cx=\\'8.5\\' cy=\\'8.5\\' r=\\'1.5\\'></circle><polyline points=\\'21 15 16 10 5 21\\'></polyline></svg></div>';" />
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        return `
+          <div class="text-center py-16 px-4">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="rgba(255,255,255,0.3)" stroke="rgba(255,255,255,0.3)" stroke-width="2" class="mx-auto mb-4">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            <p class="text-xl font-bold mb-2" style="color: rgba(255,255,255,0.6);">No liked videos</p>
+            <p class="text-sm" style="color: rgba(255,255,255,0.4);">Videos you like will appear here</p>
+          </div>
+        `;
+      }
+    }
+
+    function playProfileVideo(backendId) {
+      const video = userVideos.find(v => v.__backendId === backendId);
+      if (!video) return;
+      
+      activeSection = 'feed';
+      render();
+    }
+
+    function viewPhoto(backendId) {
+      const photo = outfitPhotos.find(p => p.__backendId === backendId);
+      if (!photo) return;
+      
+      const config = window.elementSdk?.config || defaultConfig;
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center z-50 p-4';
+      modal.innerHTML = `
+        <button onclick="this.parentElement.remove()" class="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center bg-white bg-opacity-20">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <img src="${photo.url}" alt="Photo" class="max-w-full max-h-full rounded-2xl" />
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.remove();
+      });
+    }
+
+    function editProfile() {
+      showToast('Edit profile feature coming soon! ✨', 'info');
+    }
+
+    function shareProfile() {
+      showToast('Profile link copied! 📋', 'success');
+    }
+
+    function showSettings() {
+      showToast('Settings coming soon! ⚙️', 'info');
+    }
+      const config = window.elementSdk?.config || defaultConfig;
+      
+      let selectedSkinTone = '#FFDAB9';
+      let selectedHairStyle = 'long';
+      let selectedHairColor = '#8B4513';
+      let selectedOutfit = 'dress';
+      let selectedOutfitColor = '#FF69B4';
+      let selectedMakeup = 'natural';
+      let selectedAccessory = 'sunglasses';
+      
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 p-4 overflow-y-auto';
+      modal.id = 'avatar-designer';
+      
+      function updatePreview() {
+        const preview = document.getElementById('avatar-preview');
+        if (!preview) return;
+        
+        preview.innerHTML = `
+          <svg width="200" height="320" viewBox="0 0 200 320" class="mx-auto">
+            <!-- Body/Outfit -->
+            ${selectedOutfit === 'dress' ? `
+              <!-- Cute A-line dress with sparkles -->
+              <path d="M65 115 Q60 120 60 130 L50 240 Q50 255 60 255 L140 255 Q150 255 150 240 L140 130 Q140 120 135 115 Z" 
+                    fill="${selectedOutfitColor}" stroke="#1A1A2E" stroke-width="2.5"/>
+              <!-- Dress bodice -->
+              <path d="M65 90 L65 115 L135 115 L135 90 Q135 85 125 85 L75 85 Q65 85 65 90" 
+                    fill="${selectedOutfitColor}" stroke="#1A1A2E" stroke-width="2.5"/>
+              <!-- Sparkle decorations -->
+              <circle cx="80" cy="140" r="3" fill="#FFD700" opacity="0.8"/>
+              <circle cx="120" cy="160" r="3" fill="#FFD700" opacity="0.8"/>
+              <circle cx="95" cy="180" r="2.5" fill="#C0C0C0" opacity="0.8"/>
+              <circle cx="110" cy="200" r="2.5" fill="#C0C0C0" opacity="0.8"/>
+              <circle cx="85" cy="220" r="3" fill="#FFD700" opacity="0.8"/>
+              <!-- Collar detail -->
+              <ellipse cx="100" cy="88" rx="20" ry="5" fill="white" opacity="0.6"/>
+            ` : selectedOutfit === 'top' ? `
+              <!-- Yellow top with black accents -->
+              <rect x="65" y="95" width="70" height="65" rx="8" fill="#FFD700" stroke="#1A1A2E" stroke-width="2.5"/>
+              <!-- Black stripe accents -->
+              <rect x="65" y="105" width="70" height="8" fill="#1A1A2E" opacity="0.3"/>
+              <rect x="65" y="135" width="70" height="8" fill="#1A1A2E" opacity="0.3"/>
+              <!-- Silver buttons -->
+              <circle cx="100" cy="110" r="3" fill="#C0C0C0" stroke="#1A1A2E" stroke-width="1"/>
+              <circle cx="100" cy="125" r="3" fill="#C0C0C0" stroke="#1A1A2E" stroke-width="1"/>
+              <circle cx="100" cy="140" r="3" fill="#C0C0C0" stroke="#1A1A2E" stroke-width="1"/>
+              <!-- Black skirt -->
+              <path d="M68 160 L68 210 Q68 215 73 215 L127 215 Q132 215 132 210 L132 160" 
+                    fill="#1A1A2E" stroke="#1A1A2E" stroke-width="2"/>
+              <!-- Yellow belt -->
+              <rect x="68" y="158" width="64" height="6" fill="#FFD700"/>
+              <!-- Silver belt buckle -->
+              <rect x="95" y="158" width="10" height="6" fill="#C0C0C0" stroke="#1A1A2E" stroke-width="1"/>
+              <!-- Legs -->
+              <rect x="75" y="215" width="14" height="50" fill="${selectedSkinTone}" stroke="#1A1A2E" stroke-width="1.5"/>
+              <rect x="111" y="215" width="14" height="50" fill="${selectedSkinTone}" stroke="#1A1A2E" stroke-width="1.5"/>
+              <!-- Black shoes -->
+              <ellipse cx="82" cy="265" rx="10" ry="6" fill="#1A1A2E"/>
+              <ellipse cx="118" cy="265" rx="10" ry="6" fill="#1A1A2E"/>
+            ` : `
+              <!-- Jumpsuit with stars -->
+              <path d="M70 100 L70 240 Q70 245 75 245 L90 245 L90 100 M110 100 L110 245 L125 245 Q130 245 130 240 L130 100" 
+                    fill="${selectedOutfitColor}" stroke="#1A1A2E" stroke-width="2.5"/>
+              <rect x="70" y="85" width="60" height="20" rx="5" fill="${selectedOutfitColor}" stroke="#1A1A2E" stroke-width="2.5"/>
+              <!-- Star decorations -->
+              <text x="85" y="135" font-size="16" fill="#FFD700">⭐</text>
+              <text x="105" y="165" font-size="16" fill="#C0C0C0">⭐</text>
+              <text x="90" y="195" font-size="14" fill="#FFD700">✨</text>
+            `}
+            
+            <!-- Cute rounded arms -->
+            <ellipse cx="50" cy="120" rx="12" ry="40" fill="${selectedSkinTone}" stroke="#1A1A2E" stroke-width="2"/>
+            <circle cx="50" cy="155" r="8" fill="${selectedSkinTone}" stroke="#1A1A2E" stroke-width="2"/>
+            <ellipse cx="150" cy="120" rx="12" ry="40" fill="${selectedSkinTone}" stroke="#1A1A2E" stroke-width="2"/>
+            <circle cx="150" cy="155" r="8" fill="${selectedSkinTone}" stroke="#1A1A2E" stroke-width="2"/>
+            
+            <!-- Neck -->
+            <ellipse cx="100" cy="85" rx="12" ry="10" fill="${selectedSkinTone}"/>
+            
+            <!-- Head - cuter and rounder -->
+            <ellipse cx="100" cy="55" rx="38" ry="42" fill="${selectedSkinTone}" stroke="#1A1A2E" stroke-width="2.5"/>
+            
+            <!-- Hair - more voluminous and styled -->
+            ${selectedHairStyle === 'long' ? `
+              <!-- Long flowing hair with bangs -->
+              <ellipse cx="100" cy="30" rx="42" ry="25" fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <path d="M58 45 Q58 35 100 35 Q142 35 142 45 L142 50 Q138 48 100 48 Q62 48 58 50 Z" 
+                    fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <!-- Side hair flowing down -->
+              <path d="M58 50 Q55 70 55 90 Q55 110 58 130 Q60 140 65 145 L70 90" 
+                    fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <path d="M142 50 Q145 70 145 90 Q145 110 142 130 Q140 140 135 145 L130 90" 
+                    fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <!-- Shine effect -->
+              <ellipse cx="85" cy="32" rx="8" ry="4" fill="white" opacity="0.4"/>
+            ` : selectedHairStyle === 'short' ? `
+              <!-- Short bob with bangs -->
+              <ellipse cx="100" cy="35" rx="40" ry="22" fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <path d="M60 45 Q60 35 100 35 Q140 35 140 45 L140 65 Q135 60 100 62 Q65 60 60 65 Z" 
+                    fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <ellipse cx="85" cy="37" rx="8" ry="4" fill="white" opacity="0.4"/>
+            ` : selectedHairStyle === 'bun' ? `
+              <!-- High bun with face-framing pieces -->
+              <circle cx="100" cy="20" r="18" fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <ellipse cx="100" cy="20" rx="20" ry="18" fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <path d="M62 40 Q62 30 100 30 Q138 30 138 40 L138 55 Q130 50 100 50 Q70 50 62 55 Z" 
+                    fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <!-- Bun decoration -->
+              <circle cx="100" cy="20" r="4" fill="#FFD700" stroke="#1A1A2E" stroke-width="1"/>
+              <ellipse cx="95" cy="22" rx="6" ry="3" fill="white" opacity="0.3"/>
+            ` : `
+              <!-- Wavy curls -->
+              <ellipse cx="100" cy="32" rx="42" ry="24" fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <path d="M58 45 Q58 35 100 35 Q142 35 142 45 L142 50 Q138 48 100 48 Q62 48 58 50 Z" 
+                    fill="${selectedHairColor}" stroke="#1A1A2E" stroke-width="2"/>
+              <!-- Wavy sides -->
+              <path d="M58 55 Q52 65 56 75 Q52 85 58 95" 
+                    stroke="${selectedHairColor}" stroke-width="12" stroke-linecap="round" fill="none"/>
+              <path d="M142 55 Q148 65 144 75 Q148 85 142 95" 
+                    stroke="${selectedHairColor}" stroke-width="12" stroke-linecap="round" fill="none"/>
+              <ellipse cx="85" cy="34" rx="8" ry="4" fill="white" opacity="0.4"/>
+            `}
+            
+            <!-- Face Features -->
+            <!-- Big cute anime eyes -->
+            <ellipse cx="85" cy="58" rx="10" ry="13" fill="white" stroke="#1A1A2E" stroke-width="2"/>
+            <ellipse cx="115" cy="58" rx="10" ry="13" fill="white" stroke="#1A1A2E" stroke-width="2"/>
+            <!-- Iris -->
+            <circle cx="85" cy="60" r="6" fill="#8B4789"/>
+            <circle cx="115" cy="60" r="6" fill="#8B4789"/>
+            <!-- Pupils -->
+            <circle cx="85" cy="61" r="3.5" fill="#1A1A2E"/>
+            <circle cx="115" cy="61" r="3.5" fill="#1A1A2E"/>
+            <!-- Eye shine -->
+            <circle cx="83" cy="57" r="2.5" fill="white"/>
+            <circle cx="113" cy="57" r="2.5" fill="white"/>
+            <circle cx="88" cy="63" r="1.5" fill="white" opacity="0.7"/>
+            <circle cx="118" cy="63" r="1.5" fill="white" opacity="0.7"/>
+            <!-- Eyelashes -->
+            <path d="M75 52 L73 48" stroke="#1A1A2E" stroke-width="2" stroke-linecap="round"/>
+            <path d="M80 50 L78 46" stroke="#1A1A2E" stroke-width="2" stroke-linecap="round"/>
+            <path d="M90 50 L92 46" stroke="#1A1A2E" stroke-width="2" stroke-linecap="round"/>
+            <path d="M95 52 L97 48" stroke="#1A1A2E" stroke-width="2" stroke-linecap="round"/>
+            <path d="M105 52 L103 48" stroke="#1A1A2E" stroke-width="2" stroke-linecap="round"/>
+            <path d="M110 50 L108 46" stroke="#1A1A2E" stroke-width="2" stroke-linecap="round"/>
+            <path d="M120 50 L122 46" stroke="#1A1A2E" stroke-width="2" stroke-linecap="round"/>
+            <path d="M125 52 L127 48" stroke="#1A1A2E" stroke-width="2" stroke-linecap="round"/>
+            
+            <!-- Cute eyebrows -->
+            <path d="M75 47 Q82 44 90 46" stroke="#1A1A2E" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <path d="M110 46 Q118 44 125 47" stroke="#1A1A2E" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            
+            ${selectedMakeup === 'glam' ? `
+              <!-- Dramatic eyeshadow -->
+              <ellipse cx="85" cy="52" rx="12" ry="6" fill="#9370DB" opacity="0.5"/>
+              <ellipse cx="115" cy="52" rx="12" ry="6" fill="#9370DB" opacity="0.5"/>
+              <ellipse cx="85" cy="50" rx="10" ry="4" fill="#FFD700" opacity="0.4"/>
+              <ellipse cx="115" cy="50" rx="10" ry="4" fill="#FFD700" opacity="0.4"/>
+              <!-- Rosy cheeks -->
+              <ellipse cx="68" cy="68" rx="10" ry="8" fill="#FF69B4" opacity="0.4"/>
+              <ellipse cx="132" cy="68" rx="10" ry="8" fill="#FF69B4" opacity="0.4"/>
+              <!-- Glossy lips -->
+              <ellipse cx="100" cy="78" rx="12" ry="6" fill="#FF1493"/>
+              <ellipse cx="100" cy="76" rx="8" ry="3" fill="#FF69B4" opacity="0.6"/>
+              <!-- Highlighter -->
+              <ellipse cx="75" cy="60" rx="3" ry="5" fill="white" opacity="0.5"/>
+              <ellipse cx="125" cy="60" rx="3" ry="5" fill="white" opacity="0.5"/>
+            ` : selectedMakeup === 'natural' ? `
+              <!-- Soft blush -->
+              <ellipse cx="70" cy="68" rx="9" ry="7" fill="#FFB6C1" opacity="0.35"/>
+              <ellipse cx="130" cy="68" rx="9" ry="7" fill="#FFB6C1" opacity="0.35"/>
+              <!-- Natural lips -->
+              <ellipse cx="100" cy="78" rx="10" ry="5" fill="#FFB6C1"/>
+              <ellipse cx="100" cy="76" rx="7" ry="2.5" fill="#FFC0CB" opacity="0.6"/>
+              <!-- Subtle highlight -->
+              <ellipse cx="73" cy="62" rx="2" ry="4" fill="white" opacity="0.3"/>
+              <ellipse cx="127" cy="62" rx="2" ry="4" fill="white" opacity="0.3"/>
+            ` : `
+              <!-- Cute smile -->
+              <path d="M88 78 Q100 82 112 78" stroke="#1A1A2E" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <!-- Light blush -->
+              <ellipse cx="70" cy="68" rx="8" ry="6" fill="#FFB6C1" opacity="0.25"/>
+              <ellipse cx="130" cy="68" rx="8" ry="6" fill="#FFB6C1" opacity="0.25"/>
+            `}
+            
+            <!-- Cute nose -->
+            <ellipse cx="100" cy="70" rx="2" ry="3" fill="#1A1A2E" opacity="0.15"/>
+            
+            <!-- Accessories -->
+            ${selectedAccessory === 'sunglasses' ? `
+              <!-- Stylish sunglasses -->
+              <ellipse cx="85" cy="56" rx="12" ry="9" fill="#1A1A2E" opacity="0.75"/>
+              <ellipse cx="115" cy="56" rx="12" ry="9" fill="#1A1A2E" opacity="0.75"/>
+              <path d="M97 56 L103 56" stroke="#1A1A2E" stroke-width="3"/>
+              <ellipse cx="82" cy="54" rx="4" ry="3" fill="white" opacity="0.3"/>
+              <ellipse cx="112" cy="54" rx="4" ry="3" fill="white" opacity="0.3"/>
+            ` : selectedAccessory === 'earrings' ? `
+              <!-- Dangling star earrings -->
+              <line x1="60" y1="70" x2="60" y2="78" stroke="#FFD700" stroke-width="1.5"/>
+              <text x="57" y="85" font-size="12" fill="#FFD700">⭐</text>
+              <line x1="140" y1="70" x2="140" y2="78" stroke="#FFD700" stroke-width="1.5"/>
+              <text x="137" y="85" font-size="12" fill="#FFD700">⭐</text>
+            ` : selectedAccessory === 'necklace' ? `
+              <!-- Star necklace -->
+              <ellipse cx="100" cy="92" rx="30" ry="10" fill="none" stroke="#C0C0C0" stroke-width="2.5"/>
+              <text x="93" y="105" font-size="16" fill="#FFD700">⭐</text>
+            ` : selectedAccessory === 'headband' ? `
+              <!-- Moon and star headband -->
+              <ellipse cx="100" cy="32" rx="42" ry="7" fill="#1A1A2E" stroke="#FFD700" stroke-width="2"/>
+              <text x="85" y="36" font-size="14" fill="#FFD700">🌙</text>
+              <text x="105" y="36" font-size="12" fill="#C0C0C0">⭐</text>
+            ` : ''}
+            
+            <!-- Moon and stars decoration -->
+            <text x="160" y="35" font-size="32" opacity="0.7">🌙</text>
+            <text x="170" y="55" font-size="16" opacity="0.6">⭐</text>
+            <text x="155" y="20" font-size="14" opacity="0.5">✨</text>
+          </svg>
+        `;
+      }
+      
+      function renderDesigner() {
+        const content = modal.querySelector('.modal-content');
+        if (!content) return;
+        
+        content.innerHTML = `
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-2xl font-bold" style="color: #1A1A2E;">🌙 Design Your Moon Night Lovie 🌙</h3>
+            <button onclick="document.getElementById('avatar-designer').remove()" class="w-10 h-10 rounded-full flex items-center justify-center" style="background-color: rgba(0,0,0,0.1);">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0288D1" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          
+          <div id="avatar-preview" class="mb-6 p-6 rounded-2xl shadow-lg" style="background: linear-gradient(135deg, #1A1A2E, #16213E, #0F3460); border: 3px solid #FFD700;"></div>
+          
+          <div class="space-y-6 max-h-96 overflow-y-auto pr-2">
+            <!-- Skin Tone -->
+            <div>
+              <label class="block font-semibold mb-3" style="color: #1A1A2E;">✨ Skin Tone</label>
+              <div class="flex gap-2 flex-wrap">
+                ${['#FFDAB9', '#F5CBA7', '#D4A574', '#C68642', '#8D5524', '#4A2511'].map(color => `
+                  <button onclick="updateAvatarOption('skinTone', '${color}')" 
+                          class="w-12 h-12 rounded-full border-4 ${selectedSkinTone === color ? 'border-yellow-400 scale-110' : 'border-white'}" 
+                          style="background-color: ${color}; box-shadow: 0 2px 8px rgba(0,0,0,0.2); transition: all 0.2s;">
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            
+            <!-- Hair Style -->
+            <div>
+              <label class="block font-semibold mb-3" style="color: #1A1A2E;">💇‍♀️ Hair Style</label>
+              <div class="grid grid-cols-2 gap-2">
+                ${[
+                  { value: 'long', label: 'Long & Flowy', emoji: '🌊' },
+                  { value: 'short', label: 'Short & Chic', emoji: '✨' },
+                  { value: 'bun', label: 'Top Bun', emoji: '🎀' },
+                  { value: 'wavy', label: 'Wavy Curls', emoji: '🌸' }
+                ].map(style => `
+                  <button onclick="updateAvatarOption('hairStyle', '${style.value}')" 
+                          class="py-3 px-4 rounded-xl font-medium ${selectedHairStyle === style.value ? 'ring-4 ring-yellow-400' : ''}" 
+                          style="background-color: ${selectedHairStyle === style.value ? '#FFD700' : 'white'}; color: ${selectedHairStyle === style.value ? '#1A1A2E' : '#1A1A2E'}; font-weight: ${selectedHairStyle === style.value ? 'bold' : 'normal'};">
+                    ${style.emoji} ${style.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            
+            <!-- Hair Color -->
+            <div>
+              <label class="block font-semibold mb-3" style="color: #1A1A2E;">🎨 Hair Color</label>
+              <div class="flex gap-2 flex-wrap">
+                ${['#000000', '#8B4513', '#D2691E', '#FFD700', '#FF6347', '#FF1493', '#9370DB', '#4169E1'].map(color => `
+                  <button onclick="updateAvatarOption('hairColor', '${color}')" 
+                          class="w-12 h-12 rounded-full border-4 ${selectedHairColor === color ? 'border-yellow-400 scale-110' : 'border-white'}" 
+                          style="background-color: ${color}; box-shadow: 0 2px 8px rgba(0,0,0,0.2); transition: all 0.2s;">
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            
+            <!-- Outfit Style -->
+            <div>
+              <label class="block font-semibold mb-3" style="color: #1A1A2E;">👗 Outfit Style</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${[
+                  { value: 'dress', label: 'Cute Dress', emoji: '👗' },
+                  { value: 'top', label: 'Top & Jeans', emoji: '👕' },
+                  { value: 'jumpsuit', label: 'Jumpsuit', emoji: '🎽' }
+                ].map(outfit => `
+                  <button onclick="updateAvatarOption('outfit', '${outfit.value}')" 
+                          class="py-3 px-2 rounded-xl font-medium text-sm ${selectedOutfit === outfit.value ? 'ring-4 ring-yellow-400' : ''}" 
+                          style="background-color: ${selectedOutfit === outfit.value ? '#FFD700' : 'white'}; color: ${selectedOutfit === outfit.value ? '#1A1A2E' : '#1A1A2E'}; font-weight: ${selectedOutfit === outfit.value ? 'bold' : 'normal'};">
+                    ${outfit.emoji} ${outfit.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            
+            <!-- Outfit Color -->
+            <div>
+              <label class="block font-semibold mb-3" style="color: #1A1A2E;">🌈 Outfit Color</label>
+              <div class="flex gap-2 flex-wrap">
+                ${['#FFD700', '#1A1A2E', '#C0C0C0', '#FFC107', '#2C2C2C', '#E8E8E8', '#FFEB3B', '#000000'].map(color => `
+                  <button onclick="updateAvatarOption('outfitColor', '${color}')" 
+                          class="w-12 h-12 rounded-full border-4 ${selectedOutfitColor === color ? 'border-yellow-400 scale-110' : 'border-white'}" 
+                          style="background-color: ${color}; box-shadow: 0 2px 8px rgba(0,0,0,0.2); transition: all 0.2s;">
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            
+            <!-- Makeup -->
+            <div>
+              <label class="block font-semibold mb-3" style="color: #1A1A2E;">💄 Makeup</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${[
+                  { value: 'none', label: 'No Makeup', emoji: '🌿' },
+                  { value: 'natural', label: 'Natural', emoji: '�����' },
+                  { value: 'glam', label: 'Full Glam', emoji: '💅' }
+                ].map(makeup => `
+                  <button onclick="updateAvatarOption('makeup', '${makeup.value}')" 
+                          class="py-3 px-2 rounded-xl font-medium text-sm ${selectedMakeup === makeup.value ? 'ring-4 ring-yellow-400' : ''}" 
+                          style="background-color: ${selectedMakeup === makeup.value ? '#FFD700' : 'white'}; color: ${selectedMakeup === makeup.value ? '#1A1A2E' : '#1A1A2E'}; font-weight: ${selectedMakeup === makeup.value ? 'bold' : 'normal'};">
+                    ${makeup.emoji} ${makeup.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            
+            <!-- Accessories -->
+            <div>
+              <label class="block font-semibold mb-3" style="color: #1A1A2E;">💎 Accessories</label>
+              <div class="grid grid-cols-2 gap-2">
+                ${[
+                  { value: 'none', label: 'None', emoji: '🚫' },
+                  { value: 'sunglasses', label: 'Sunglasses', emoji: '😎' },
+                  { value: 'earrings', label: 'Earrings', emoji: '💎' },
+                  { value: 'necklace', label: 'Necklace', emoji: '���' },
+                  { value: 'headband', label: 'Headband', emoji: '🎀' }
+                ].map(acc => `
+                  <button onclick="updateAvatarOption('accessory', '${acc.value}')" 
+                          class="py-3 px-4 rounded-xl font-medium ${selectedAccessory === acc.value ? 'ring-4 ring-yellow-400' : ''}" 
+                          style="background-color: ${selectedAccessory === acc.value ? '#FFD700' : 'white'}; color: ${selectedAccessory === acc.value ? '#1A1A2E' : '#1A1A2E'}; font-weight: ${selectedAccessory === acc.value ? 'bold' : 'normal'};">
+                    ${acc.emoji} ${acc.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+          
+          <button onclick="saveAvatar()" class="w-full mt-6 py-4 rounded-full font-bold text-lg shadow-lg" style="background: linear-gradient(135deg, #FFD700, #1A1A2E); color: white;">
+            🌙 Save My Moon Night Lovie 🌙
+          </button>
+        `;
+        
+        updatePreview();
+      }
+      
+      window.updateAvatarOption = function(option, value) {
+        switch(option) {
+          case 'skinTone': selectedSkinTone = value; break;
+          case 'hairStyle': selectedHairStyle = value; break;
+          case 'hairColor': selectedHairColor = value; break;
+          case 'outfit': selectedOutfit = value; break;
+          case 'outfitColor': selectedOutfitColor = value; break;
+          case 'makeup': selectedMakeup = value; break;
+          case 'accessory': selectedAccessory = value; break;
+        }
+        renderDesigner();
+      };
+      
+      window.saveAvatar = function() {
+        const preview = document.getElementById('avatar-preview');
+        const svgElement = preview.querySelector('svg');
+        showToast('Your beautiful avatar has been created! 💖', 'success');
+        document.getElementById('avatar-designer').remove();
+      };
+      
+      modal.innerHTML = `
+        <div class="modal-content rounded-3xl max-w-2xl w-full p-6 max-h-[95vh] overflow-hidden" style="background: linear-gradient(135deg, #E1F5FE, #B3E5FC);"></div>
+      `;
+      
+      document.body.appendChild(modal);
+      renderDesigner();
+    }
+
+    function uploadGalleryPhoto() {
+      if (currentRecordCount >= 999) {
+        showToast('Maximum limit of 999 items reached.', 'error');
+        return;
+      }
+
+      const config = window.elementSdk?.config || defaultConfig;
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 p-4';
+      modal.innerHTML = `
+        <div class="rounded-2xl max-w-md w-full p-6" style="background-color: ${config.surface_color};">
+          <h3 class="text-xl font-bold mb-4" style="color: ${config.text_color};">Add to Gallery</h3>
+          <form onsubmit="submitGalleryPhoto(event)" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-2" style="color: ${config.text_color};">Photo URL</label>
+              <input 
+                id="gallery-photo-url"
+                type="url" 
+                placeholder="https://example.com/photo.jpg"
+                class="w-full px-4 py-3 rounded-lg"
+                style="background-color: ${config.background_color}; color: ${config.text_color}; border: 1px solid ${config.primary_color};"
+                required
+              />
+            </div>
+            <div class="flex gap-3">
+              <button type="button" onclick="this.closest('.fixed').remove()" class="flex-1 py-3 rounded-lg font-semibold" style="background-color: ${config.background_color}; color: ${config.text_color};">
+                Cancel
+              </button>
+              <button type="submit" class="flex-1 py-3 rounded-lg font-semibold" style="background-color: ${config.primary_color}; color: white;">
+                Add
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    async function submitGalleryPhoto(event) {
+      event.preventDefault();
+      
+      const url = document.getElementById('gallery-photo-url').value.trim();
+      if (!url) return;
+
+      const submitBtn = event.target.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Adding...';
+
+      const result = await window.dataSdk.create({
+        type: "gallery",
+        content: url,
+        timestamp: Date.now()
+      });
+
+      if (result.isOk) {
+        document.querySelector('.fixed').remove();
+        showToast('Photo added to gallery', 'success');
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Add';
+        showToast('Failed to add photo. Please try again.', 'error');
+      }
+    }
+
+    async function deleteOutfitPhoto(backendId) {
+      const photo = outfitPhotos.find(p => p.__backendId === backendId);
+      if (!photo) return;
+
+      const result = await window.dataSdk.delete({
+        __backendId: backendId,
+        type: "outfit",
+        content: photo.url,
+        timestamp: photo.timestamp
+      });
+
+      if (!result.isOk) {
+        showToast('Failed to delete photo', 'error');
+      }
+    }
+
+    // Action Functions
+    function switchSection(section) {
+      activeSection = section;
+      render();
+    }
+
+    function showAddVideoModal() {
+      const config = window.elementSdk?.config || defaultConfig;
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 p-4';
+      modal.innerHTML = `
+        <div class="rounded-2xl max-w-md w-full p-6" style="background-color: ${config.surface_color};">
+          <h3 class="text-xl font-bold mb-4" style="color: ${config.text_color};">Add Video</h3>
+          <form onsubmit="submitVideo(event)" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-2" style="color: ${config.text_color};">Video URL</label>
+              <input 
+                id="video-url"
+                type="url" 
+                placeholder="https://example.com/video.mp4"
+                class="w-full px-4 py-3 rounded-lg"
+                style="background-color: ${config.background_color}; color: ${config.text_color}; border: 1px solid ${config.primary_color};"
+                required
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2" style="color: ${config.text_color};">Caption</label>
+              <textarea 
+                id="video-caption"
+                placeholder="Write a caption..."
+                rows="3"
+                class="w-full px-4 py-3 rounded-lg"
+                style="background-color: ${config.background_color}; color: ${config.text_color}; border: 1px solid ${config.primary_color};"
+                required
+              ></textarea>
+            </div>
+            <div class="flex gap-3">
+              <button type="button" onclick="this.closest('.fixed').remove()" class="flex-1 py-3 rounded-lg font-semibold" style="background-color: ${config.background_color}; color: ${config.text_color};">
+                Cancel
+              </button>
+              <button type="submit" class="flex-1 py-3 rounded-lg font-semibold" style="background-color: ${config.primary_color}; color: white;">
+                Add
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    async function submitVideo(event) {
+      event.preventDefault();
+      
+      if (currentRecordCount >= 999) {
+        showToast('Maximum limit of 999 items reached.', 'error');
+        return;
+      }
+
+      const url = document.getElementById('video-url').value.trim();
+      const caption = document.getElementById('video-caption').value.trim();
+      if (!caption || !url) return;
+
+      const submitBtn = event.target.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Adding...';
+
+      const videoData = JSON.stringify({ url, caption });
+
+      const result = await window.dataSdk.create({
+        type: "video",
+        content: videoData,
+        likes: 0,
+        timestamp: Date.now()
+      });
+
+      if (result.isOk) {
+        document.querySelector('.fixed').remove();
+        showToast('Video added successfully', 'success');
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Add';
+        showToast('Failed to add video. Please try again.', 'error');
+      }
+    }
+
+    async function likeVideo(backendId, currentLikes) {
+      const video = userVideos.find(v => v.__backendId === backendId);
+      if (!video) return;
+
+      const videoData = JSON.stringify({ url: video.url, caption: video.caption });
+
+      const result = await window.dataSdk.update({
+        __backendId: backendId,
+        type: "video",
+        content: videoData,
+        likes: currentLikes + 1,
+        timestamp: video.timestamp
+      });
+
+      if (!result.isOk) {
+        showToast('Failed to like video', 'error');
+      }
+    }
+
+    function showComments(videoId) {
+      const config = window.elementSdk?.config || defaultConfig;
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-80 flex items-end justify-center z-50';
+      modal.innerHTML = `
+        <div class="rounded-t-3xl w-full max-w-md p-6 max-h-[70vh] overflow-y-auto" style="background-color: ${config.surface_color};">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold" style="color: ${config.text_color};">Comments</h3>
+            <button onclick="this.closest('.fixed').remove()" style="color: ${config.text_color};">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          
+          <div class="space-y-4 mb-4">
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background: linear-gradient(135deg, ${config.primary_color}, ${config.accent_color});">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+              <div>
+                <p class="font-semibold text-sm mb-1" style="color: ${config.text_color};">${config.gossip_username || '@user'}</p>
+                <p class="text-sm" style="color: ${config.text_color};">Amazing content!</p>
+              </div>
+            </div>
+          </div>
+          
+          <form onsubmit="addComment(event, '${videoId}')" class="flex gap-2">
+            <input 
+              type="text" 
+              placeholder="Add a comment..."
+              class="flex-1 px-4 py-2 rounded-full text-sm"
+              style="background-color: ${config.background_color}; color: ${config.text_color};"
+              required
+            />
+            <button type="submit" class="px-4 py-2 rounded-full font-semibold text-sm" style="background-color: ${config.primary_color}; color: white;">
+              Post
+            </button>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.remove();
+      });
+    }
+
+    function addComment(event, videoId) {
+      event.preventDefault();
+      showToast('Comment posted', 'success');
+      event.target.reset();
+    }
+
+    function shareVideo(videoId) {
+      const config = window.elementSdk?.config || defaultConfig;
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-80 flex items-end justify-center z-50';
+      modal.innerHTML = `
+        <div class="rounded-t-3xl w-full max-w-md p-6" style="background-color: ${config.surface_color};">
+          <h3 class="text-lg font-bold mb-4" style="color: ${config.text_color};">Share</h3>
+          <div class="space-y-3">
+            <button onclick="this.closest('.fixed').remove(); showToast('Shared to feed', 'success');" class="w-full py-3 px-4 rounded-lg text-left font-medium" style="background-color: ${config.background_color}; color: ${config.text_color};">
+              Share to Feed
+            </button>
+            <button onclick="this.closest('.fixed').remove(); showToast('Link copied', 'success');" class="w-full py-3 px-4 rounded-lg text-left font-medium" style="background-color: ${config.background_color}; color: ${config.text_color};">
+              Copy Link
+            </button>
+            <button onclick="this.closest('.fixed').remove();" class="w-full py-3 px-4 rounded-lg text-center font-semibold" style="background-color: ${config.primary_color}; color: white;">
+              Cancel
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.remove();
+      });
+    }
+
+    async function deleteVideo(backendId) {
+      const video = userVideos.find(v => v.__backendId === backendId);
+      if (!video) return;
+
+      const videoData = JSON.stringify({ url: video.url, caption: video.caption });
+
+      const result = await window.dataSdk.delete({
+        __backendId: backendId,
+        type: "video",
+        content: videoData,
+        likes: video.likes,
+        timestamp: video.timestamp
+      });
+
+      if (!result.isOk) {
+        showToast('Failed to delete video', 'error');
+      }
+    }
+
+    function showVideoCall() {
+      const config = window.elementSdk?.config || defaultConfig;
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 p-4';
+      modal.innerHTML = `
+        <div class="p-8 rounded-2xl max-w-md w-full" style="background-color: ${config.surface_color};">
+          <h3 class="text-2xl font-bold mb-4" style="color: ${config.text_color};">Video Call</h3>
+          <p class="mb-6" style="color: ${config.text_color};">Video calling feature coming soon.</p>
+          <button onclick="this.closest('.fixed').remove()" class="w-full py-3 rounded-lg font-semibold" style="background-color: ${config.primary_color}; color: white;">
+            Close
+          </button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    function findRestaurants() {
+      window.open('https://www.google.com/maps/search/restaurants+near+me', '_blank', 'noopener,noreferrer');
+    }
+
+    function viewRecipe(id) {
+      const recipe = recipes.find(r => r.id === id);
+      const config = window.elementSdk?.config || defaultConfig;
+      
+      const recipeDetails = {
+        1: { ingredients: ["400g spaghetti", "200g pancetta", "4 eggs", "100g parmesan", "Black pepper"], steps: ["Boil pasta", "Fry pancetta until crispy", "Mix eggs with parmesan", "Combine hot pasta with pancetta", "Add egg mixture off heat, stir quickly"] },
+        2: { ingredients: ["2 cups sushi rice", "Nori sheets", "Fresh salmon", "Cucumber", "Avocado", "Rice vinegar"], steps: ["Cook and season rice", "Place nori on bamboo mat", "Spread rice on nori", "Add fish and vegetables", "Roll tightly and slice"] },
+        3: { ingredients: ["500g ground beef", "Taco shells", "Lettuce", "Tomatoes", "Cheese", "Sour cream", "Taco seasoning"], steps: ["Brown the beef", "Add taco seasoning and water", "Simmer for 10 minutes", "Warm taco shells", "Fill with beef and toppings"] },
+        4: { ingredients: ["Pizza dough", "Tomato sauce", "Fresh mozzarella", "Fresh basil", "Olive oil"], steps: ["Stretch dough into circle", "Spread tomato sauce", "Add torn mozzarella", "Bake at 450°F for 12 minutes", "Top with fresh basil"] },
+        5: { ingredients: ["500g chicken", "Yogurt", "Tikka masala sauce", "Cream", "Garlic", "Ginger"], steps: ["Marinate chicken in yogurt and spices", "Grill chicken pieces", "Make sauce with tomatoes and cream", "Add grilled chicken to sauce", "Simmer for 15 minutes"] }
+      };
+      
+      const details = recipeDetails[id] || { ingredients: ["Check recipe online"], steps: ["Full recipe available on cooking websites"] };
+      
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 p-4';
+      modal.innerHTML = `
+        <div class="rounded-2xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto" style="background-color: ${config.surface_color};">
+          <h3 class="text-2xl font-bold mb-2" style="color: ${config.text_color};">${recipe.name}</h3>
+          <p class="mb-1 text-sm" style="color: ${config.text_color};">Cuisine: ${recipe.cuisine}</p>
+          <p class="mb-4 text-sm" style="color: ${config.text_color};">Time: ${recipe.time}</p>
+          
+          <div class="mb-4">
+            <h4 class="font-semibold mb-2" style="color: ${config.text_color};">Ingredients:</h4>
+            <ul class="space-y-1">
+              ${details.ingredients.map(ing => `<li class="text-sm" style="color: ${config.text_color};">• ${ing}</li>`).join('')}
+            </ul>
+          </div>
+          
+          <div class="mb-6">
+            <h4 class="font-semibold mb-2" style="color: ${config.text_color};">Steps:</h4>
+            <ol class="space-y-2">
+              ${details.steps.map((step, i) => `<li class="text-sm" style="color: ${config.text_color};">${i + 1}. ${step}</li>`).join('')}
+            </ol>
+          </div>
+          
+          <button onclick="this.closest('.fixed').remove()" class="w-full py-3 rounded-lg font-semibold" style="background-color: ${config.primary_color}; color: white;">
+            Close
+          </button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    function viewStyle(id) {
+      const style = outfitStyles.find(s => s.id === id);
+      const config = window.elementSdk?.config || defaultConfig;
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 p-4';
+      modal.innerHTML = `
+        <div class="rounded-2xl max-w-md w-full p-8" style="background-color: ${config.surface_color};">
+          <div class="mb-6 p-8 rounded-lg flex items-center justify-center" style="background-color: ${config.primary_color}20;">
+            <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="${config.primary_color}" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <h3 class="text-2xl font-bold mb-2 text-center" style="color: ${config.text_color};">${style.name}</h3>
+          <p class="text-center mb-6" style="color: ${config.text_color};">${style.category}</p>
+          <button onclick="this.closest('.fixed').remove()" class="w-full py-3 rounded-lg font-semibold" style="background-color: ${config.primary_color}; color: white;">
+            Close
+          </button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    function selectFilter(filter) {
+      selectedFilter = filter;
+      render();
+    }
+
+    function uploadPhoto() {
+      if (currentRecordCount >= 999) {
+        showToast('Maximum limit of 999 items reached.', 'error');
+        return;
+      }
+
+      const config = window.elementSdk?.config || defaultConfig;
+      const modal = document.createElement('div');
+      modal.className = 'fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 p-4';
+      modal.innerHTML = `
+        <div class="rounded-2xl max-w-md w-full p-6" style="background-color: ${config.surface_color};">
+          <h3 class="text-xl font-bold mb-4" style="color: ${config.text_color};">Upload Photo</h3>
+          <form onsubmit="submitPhoto(event)" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-2" style="color: ${config.text_color};">Photo URL</label>
+              <input 
+                id="photo-url"
+                type="url" 
+                placeholder="https://example.com/photo.jpg"
+                class="w-full px-4 py-3 rounded-lg"
+                style="background-color: ${config.background_color}; color: ${config.text_color}; border: 1px solid ${config.primary_color};"
+                required
+              />
+            </div>
+            <div class="flex gap-3">
+              <button type="button" onclick="this.closest('.fixed').remove()" class="flex-1 py-3 rounded-lg font-semibold" style="background-color: ${config.background_color}; color: ${config.text_color};">
+                Cancel
+              </button>
+              <button type="submit" class="flex-1 py-3 rounded-lg font-semibold" style="background-color: ${config.primary_color}; color: white;">
+                Upload
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    async function submitPhoto(event) {
+      event.preventDefault();
+      
+      const url = document.getElementById('photo-url').value.trim();
+      if (!url) return;
+
+      const submitBtn = event.target.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Uploading...';
+
+      const result = await window.dataSdk.create({
+        type: "outfit",
+        content: url,
+        timestamp: Date.now()
+      });
+
+      if (result.isOk) {
+        document.querySelector('.fixed').remove();
+        showToast('Photo uploaded successfully', 'success');
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Upload';
+        showToast('Upload failed. Please try again.', 'error');
+      }
+    }
+
+    async function postGossip(event) {
+      event.preventDefault();
+      
+      if (currentRecordCount >= 999) {
+        showToast('Maximum limit reached.', 'error');
+        return;
+      }
+
+      const input = document.getElementById('gossip-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const submitBtn = event.target.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+
+      const result = await window.dataSdk.create({
+        type: "gossip",
+        content: text,
+        timestamp: Date.now()
+      });
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Send';
+
+      if (result.isOk) {
+        input.value = '';
+      } else {
+        showToast('Failed to post. Please try again.', 'error');
+      }
+    }
+
+    async function deleteGossip(backendId) {
+      const post = gossipPosts.find(p => p.__backendId === backendId);
+      if (!post) return;
+
+      const result = await window.dataSdk.delete({
+        __backendId: backendId,
+        type: "gossip",
+        content: post.text,
+        timestamp: post.timestamp
+      });
+
+      if (!result.isOk) {
+        showToast('Failed to delete post', 'error');
+      }
+    }
+
+    function showToast(message, type) {
+      const config = window.elementSdk?.config || defaultConfig;
+      const colors = {
+        success: '#10B981',
+        error: '#EF4444',
+        info: config.primary_color
+      };
+
+      const toast = document.createElement('div');
+      toast.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-lg text-white font-medium shadow-lg z-50';
+      toast.style.backgroundColor = colors[type] || colors.info;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Initialize
+    initApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b6fbf389072e800',t:'MTc2NzI0NjcwOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
